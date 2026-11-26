@@ -1,15 +1,17 @@
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 
 export default function ProtectedRoute({ children, allow }) {
   const { session, profile, role, loading } = useAuth()
+  const location = useLocation()
 
   if (loading) {
     return <div className="page-loading">Inapakia...</div>
   }
 
   if (!session) {
-    return <Navigate to="/login" replace />
+    const next = location.pathname + location.search
+    return <Navigate to={"/login?next=" + encodeURIComponent(next)} replace />
   }
 
   if (!profile) {

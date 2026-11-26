@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import './Login.css'
 
@@ -10,6 +10,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false)
   const { login } = useAuth()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -17,7 +18,9 @@ export default function Login() {
     setBusy(true)
     try {
       await login(email, password)
-      navigate('/')
+      const next = params.get('next') || '/'
+      // Ruhusu njia za ndani tu (sio link ya nje)
+      navigate(next.startsWith('/') && !next.startsWith('//') ? next : '/', { replace: true })
     } catch (err) {
       setError('Email au password sio sahihi. Tafadhali jaribu tena.')
     } finally {
