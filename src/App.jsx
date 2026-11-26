@@ -23,11 +23,13 @@ import Reviews from "./pages/Reviews"
 import Blogs from "./pages/Blogs"
 import PublicInvoice from "./pages/PublicInvoice"
 import Settings from "./pages/Settings"
+import EmbedBridge from "./components/EmbedBridge"
 
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <EmbedBridge />
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/invoice/:token" element={<PublicInvoice />} />
