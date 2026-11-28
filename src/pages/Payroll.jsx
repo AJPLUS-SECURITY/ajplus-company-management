@@ -48,6 +48,12 @@ function emptyRow(basicDefault) {
   }
 }
 
+function isMine(r, emp) {
+  return emp.kind === "guard" ? r.guard_id === emp.id : r.user_id === emp.id
+}
+
+const GUARD_SQL_MSG = "Walinzi bado hawajawezeshwa kwenye payroll: endesha supabase_payroll_guards.sql kwenye Supabase kwanza."
+
 function rowTotalDeduction(row) {
   return (Number(row.hospital) || 0) + (Number(row.fare) || 0) + (Number(row.nssf) || 0)
 }
@@ -70,6 +76,7 @@ export default function Payroll() {
   const [month, setMonth] = useState(currentMonth())
   const [rows, setRows] = useState({}) // employeeId -> row fields (editable state)
   const [printMonth, setPrintMonth] = useState(currentMonth())
+  const [guardReady, setGuardReady] = useState(true)
 
   useEffect(() => {
     loadAll()
@@ -81,11 +88,10 @@ export default function Payroll() {
     // otherwise start from the employee's position default.
     const next = {}
     employees.forEach(function (emp) {
-      const existing = records.find(function (r) {
-        return r.user_id === emp.id && r.month === month
-      })
+      const mine = records.filter(function (r) { return isMine(r, emp) })
+      const existing = mine.find(function (r) { return r.month === month })
       if (existing) {
-        next[emp.id] = {
+        next[emp.key] = {
           id: existing.id,
           basic_salary: String(existing.basic_salary ?? ""),
           earnings: String(existing.allowances ?? ""),
@@ -97,8 +103,10 @@ export default function Payroll() {
           paid_at: existing.paid_at,
         }
       } else {
-        const basicDefault = emp.positions && emp.positions.base_salary ? String(emp.positions.base_salary) : ""
-        next[emp.id] = Object.assign({ id: null, status: "pending" }, emptyRow(basicDefault))
+        // Mshahara wa msingi: wa cheo (HR), au wa mwezi uliopita wa mtu huyu
+        const prev = mine.filter(function (r) { return r.month < month }).sort(function (a, b) { return a.month < b.month ? 1 : -1 })[0]
+        const basicDefault = emp.base ? String(emp.base) : prev ? String(prev.basic_salary ?? "") : ""
+        next[emp.key] = Object.assign({ id: null, status: "pending" }, emptyRow(basicDefault))
       }
     })
     setRows(next)
@@ -112,20 +120,50 @@ export default function Payroll() {
       .eq("status", "active")
       .order("full_name")
 
-    setEmployees(empRes.data || [])
+    const staff = (empRes.data || []).map(function (u) {
+      return { key: u.id, kind: "user", id: u.id, full_name: u.full_name,
+               sub: u.departments ? u.departments.name : "Mfanyakazi",
+               base: u.positions && u.positions.base_salary ? u.positions.base_salary : null }
+    })
+    // Walinzi (kutoka "Walinzi") — wote isipokuwa waliosimamishwa
+    const gRes = await supabase
+      .from("guards")
+      .select("id, code, full_name, status, contract:contracts(site_name, client:clients(name))")
+      .neq("status", "amesimamishwa")
+      .order("code")
+    const guards = (gRes.data || []).map(function (g) {
+      const site = g.contract ? ((g.contract.client && g.contract.client.name ? g.contract.client.name + " — " : "") + (g.contract.site_name || "")) : ""
+      return { key: "g:" + g.id, kind: "guard", id: g.id, full_name: (g.code ? g.code + " · " : "") + g.full_name,
+               sub: "Mlinzi" + (site ? " · " + site : "") + (g.status === "likizo" ? " · likizo" : ""), base: null }
+    })
+    setEmployees(staff.concat(guards))
     await loadRecords()
     setLoading(false)
   }
 
   async function loadRecords() {
-    const res = await supabase
+    const cols = "id, user_id, month, basic_salary, allowances, overtime, hospital, fare, nssf, deductions, net_salary, status, paid_at"
+    let res = await supabase
       .from("payroll_records")
-      .select(
-        "id, user_id, month, basic_salary, allowances, overtime, hospital, fare, nssf, deductions, net_salary, status, paid_at"
-      )
+      .select(cols + ", guard_id")
       .order("created_at", { ascending: false })
-      .limit(500)
+      .limit(2000)
+    if (res.error) {
+      // Kama SQL ya walinzi (guard_id) bado haijaendeshwa, endelea na wafanyakazi tu
+      setGuardReady(false)
+      res = await supabase.from("payroll_records").select(cols).order("created_at", { ascending: false }).limit(2000)
+    } else {
+      setGuardReady(true)
+    }
     setRecords(res.data || [])
+  }
+
+  function personOf(key) {
+    return employees.find(function (e) { return e.key === key })
+  }
+
+  function personFields(emp) {
+    return emp.kind === "guard" ? { user_id: null, guard_id: emp.id } : { user_id: emp.id }
   }
 
   function updateCell(employeeId, field, value) {
@@ -142,11 +180,17 @@ export default function Payroll() {
       setMessage({ type: "error", text: "Weka Basic Salary kabla ya kuhifadhi" })
       return
     }
+    const emp = personOf(employeeId)
+    if (!emp) return
+    if (emp.kind === "guard" && !guardReady) {
+      setMessage({ type: "error", text: GUARD_SQL_MSG })
+      return
+    }
     setBusy(true)
     setMessage(null)
 
     const payload = {
-      user_id: employeeId,
+      ...personFields(emp),
       month,
       basic_salary: Number(row.basic_salary) || 0,
       allowances: Number(row.earnings) || 0,
@@ -179,17 +223,20 @@ export default function Payroll() {
   async function saveAll() {
     setMessage(null)
     const toSave = Object.keys(rows).filter(function (empId) {
-      return Number(rows[empId].basic_salary) > 0
+      const emp = personOf(empId)
+      if (!emp || (emp.kind === "guard" && !guardReady)) return false
+      return Number(rows[empId].basic_salary) > 0 && rows[empId].status !== "paid"
     })
     if (toSave.length === 0) {
       setMessage({ type: "error", text: "Weka angalau Basic Salary ya mfanyakazi mmoja" })
       return
     }
     setBusy(true)
+    let failed = 0
     for (const empId of toSave) {
       const row = rows[empId]
       const payload = {
-        user_id: empId,
+        ...personFields(personOf(empId)),
         month,
         basic_salary: Number(row.basic_salary) || 0,
         allowances: Number(row.earnings) || 0,
@@ -202,14 +249,15 @@ export default function Payroll() {
         status: row.status || "pending",
         created_by: profile.id,
       }
-      if (row.id) {
-        await supabase.from("payroll_records").update(payload).eq("id", row.id)
-      } else {
-        await supabase.from("payroll_records").insert(payload)
-      }
+      const r = row.id
+        ? await supabase.from("payroll_records").update(payload).eq("id", row.id)
+        : await supabase.from("payroll_records").insert(payload)
+      if (r.error) failed++
     }
     setBusy(false)
-    setMessage({ type: "success", text: "Payroll ya mwezi wa " + monthLabel(month) + " imehifadhiwa" })
+    setMessage(failed
+      ? { type: "error", text: failed + " hazikuhifadhiwa (" + (toSave.length - failed) + " zimehifadhiwa). Jaribu tena." }
+      : { type: "success", text: "Payroll ya mwezi wa " + monthLabel(month) + " imehifadhiwa" + (!guardReady ? " (wafanyakazi tu — " + GUARD_SQL_MSG + ")" : "") })
     await loadRecords()
   }
 
@@ -246,11 +294,11 @@ export default function Payroll() {
     const logoUrl = window.location.origin + "/logo.png"
     let grandTotal = 0
 
-    function employeeName(userId) {
+    function employeeName(r) {
       const emp = employees.find(function (e) {
-        return e.id === userId
+        return r.guard_id ? (e.kind === "guard" && e.id === r.guard_id) : (e.kind === "user" && e.id === r.user_id)
       })
-      return emp ? emp.full_name : "Mfanyakazi"
+      return emp ? emp.full_name : (r.guard_id ? "Mlinzi" : "Mfanyakazi")
     }
 
     const rowsHtml = monthRecords
@@ -260,7 +308,7 @@ export default function Payroll() {
         return (
           "<tr>" +
           "<td>" + (idx + 1) + "</td>" +
-          "<td class='name-cell'>" + employeeName(r.user_id) + "</td>" +
+          "<td class='name-cell'>" + employeeName(r) + "</td>" +
           "<td>" + Number(r.basic_salary).toLocaleString() + "</td>" +
           "<td>" + Number(r.allowances || 0).toLocaleString() + "</td>" +
           "<td>" + Number(r.overtime || 0).toLocaleString() + "</td>" +
@@ -337,9 +385,11 @@ export default function Payroll() {
         <p className={message.type === "error" ? "login-error" : "reset-success"}>{message.text}</p>
       ) : null}
 
+      {!guardReady ? <p className="login-error">{GUARD_SQL_MSG}</p> : null}
+
       <div className="panel">
         <div className="panel-header-row">
-          <p className="panel-title">Payroll — Chati ya Wafanyakazi Wote</p>
+          <p className="panel-title">Payroll — Wafanyakazi na Walinzi</p>
           <div className="header-buttons">
             <input type="month" value={month} onChange={function (e) { setMonth(e.target.value) }} />
             <button className="btn-approve" disabled={busy} onClick={saveAll}>
@@ -349,11 +399,11 @@ export default function Payroll() {
         </div>
 
         <p className="panel-empty" style={{ textAlign: "left", marginTop: "-4px", marginBottom: "12px" }}>
-          Mwezi: {monthLabel(month)} · Wafanyakazi {employees.length} · Jumla Net (kwa sasa): {grandNet.toLocaleString()} TZS
+          Mwezi: {monthLabel(month)} · Wafanyakazi {employees.filter(function (e) { return e.kind === "user" }).length} · Walinzi {employees.filter(function (e) { return e.kind === "guard" }).length} · Jumla Net (kwa sasa): {grandNet.toLocaleString()} TZS
         </p>
 
         {employees.length === 0 ? (
-          <p className="panel-empty">Hakuna mfanyakazi active. Ongeza kwenye "HR - Wafanyakazi" kwanza.</p>
+          <p className="panel-empty">Hakuna mfanyakazi wala mlinzi. Ongeza kwenye "HR - Wafanyakazi" au "Walinzi" kwanza.</p>
         ) : (
           <div className="payroll-table-wrap">
             <table className="payroll-table">
@@ -370,13 +420,13 @@ export default function Payroll() {
               </thead>
               <tbody>
                 {employees.map(function (emp) {
-                  const row = rows[emp.id] || emptyRow()
+                  const row = rows[emp.key] || emptyRow()
                   const isPaid = row.status === "paid"
                   return (
-                    <tr key={emp.id}>
+                    <tr key={emp.key}>
                       <td className="sticky-col">
                         <div className="payroll-emp-name">{emp.full_name}</div>
-                        <div className="payroll-emp-dept">{emp.departments ? emp.departments.name : "—"}</div>
+                        <div className="payroll-emp-dept">{emp.sub}</div>
                       </td>
                       {EDITABLE_FIELDS.map(function (f) {
                         return (
@@ -387,7 +437,7 @@ export default function Payroll() {
                               value={row[f.key]}
                               disabled={isPaid}
                               onChange={function (e) {
-                                updateCell(emp.id, f.key, e.target.value)
+                                updateCell(emp.key, f.key, e.target.value)
                               }}
                             />
                           </td>
@@ -400,11 +450,11 @@ export default function Payroll() {
                         </span>
                       </td>
                       <td className="payroll-actions-cell">
-                        <button className="btn-cancel" disabled={busy || isPaid} onClick={function () { saveRow(emp.id) }}>
+                        <button className="btn-cancel" disabled={busy || isPaid} onClick={function () { saveRow(emp.key) }}>
                           Hifadhi
                         </button>
                         {row.id && !isPaid ? (
-                          <button className="btn-approve" onClick={function () { markAsPaid(emp.id) }}>
+                          <button className="btn-approve" onClick={function () { markAsPaid(emp.key) }}>
                             Lipa
                           </button>
                         ) : null}
