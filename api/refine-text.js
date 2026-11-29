@@ -30,10 +30,23 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: 'Token si sahihi' })
   }
 
+  // Ni kwa wanaoandika Blogs/website tu (inatumia API ya kulipia)
+  const { data: callerProfile } = await supabaseAdmin
+    .from('users')
+    .select('role:roles(name)')
+    .eq('auth_id', callerData.user.id)
+    .single()
+  if (!['md', 'admin', 'fao'].includes(callerProfile?.role?.name)) {
+    return res.status(403).json({ error: 'Huna ruhusa ya kutumia AI Refine' })
+  }
+
   const { text, tone } = req.body || {}
 
-  if (!text || !text.trim()) {
+  if (typeof text !== 'string' || !text.trim()) {
     return res.status(400).json({ error: 'Hakuna maandishi ya kuboresha' })
+  }
+  if (text.length > 6000) {
+    return res.status(400).json({ error: 'Maandishi ni marefu mno (zaidi ya herufi 6000). Gawanya sehemu.' })
   }
 
   const toneInstruction = TONE_INSTRUCTIONS[tone] || TONE_INSTRUCTIONS.professional

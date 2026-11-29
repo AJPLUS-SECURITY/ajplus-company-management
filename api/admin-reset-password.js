@@ -36,24 +36,29 @@ export default async function handler(req, res) {
     return res.status(403).json({ error: 'Huna ruhusa ya kubadilisha password ya wengine' })
   }
 
-  const { target_user_id, new_password } = req.body
+  const { target_user_id, new_password } = req.body || {}
 
   if (!target_user_id || !new_password) {
     return res.status(400).json({ error: 'target_user_id na new_password vinahitajika' })
   }
 
-  if (new_password.length < 8) {
+  if (typeof new_password !== 'string' || new_password.length < 8) {
     return res.status(400).json({ error: 'Password lazima iwe na herufi 8 au zaidi' })
   }
 
   const { data: targetUser, error: targetError } = await supabaseAdmin
     .from('users')
-    .select('auth_id, full_name, email')
+    .select('auth_id, full_name, email, role:roles(name)')
     .eq('id', target_user_id)
     .single()
 
   if (targetError || !targetUser?.auth_id) {
     return res.status(404).json({ error: 'Mtumiaji huyo hajapatikana' })
+  }
+
+  // MD peke yake ndiye anaweza kubadilisha password ya MD
+  if (targetUser.role?.name === 'md' && callerRole !== 'md') {
+    return res.status(403).json({ error: 'Password ya MD inabadilishwa na MD mwenyewe tu' })
   }
 
   const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(

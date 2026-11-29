@@ -123,7 +123,13 @@ export default function Guards() {
   async function handleDelete(g) {
     if (!window.confirm(`Futa mlinzi "${g.full_name}"? Rekodi zake za mahudhurio zitafutwa pia.`)) return
     const res = await supabase.from('guards').delete().eq('id', g.id)
-    if (res.error) { setMessage({ type: 'error', text: res.error.message }); return }
+    if (res.error) {
+      const fk = res.error.code === '23503' || /foreign key/i.test(res.error.message || '')
+      setMessage({ type: 'error', text: fk
+        ? `"${g.full_name}" ana historia ya payroll, hawezi kufutwa. Badala yake mbadilishie hali kuwa "Amesimamishwa".`
+        : res.error.message })
+      return
+    }
     setMessage({ type: 'success', text: 'Mlinzi amefutwa' })
     await reload()
   }
