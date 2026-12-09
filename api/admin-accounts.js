@@ -88,7 +88,12 @@ export default async function handler(req, res) {
       .select('employee_number, employment_status')
       .eq('id', employeeId)
       .single()
-    if (targetError || empError || !target || !emp) {
+    if (targetError || empError) {
+      // Onyesha sababu halisi (mf. ruhusa ya service_role kwenye jedwali)
+      const reason = (targetError || empError).message
+      return res.status(500).json({ error: `Imeshindwa kusoma rekodi ya mfanyakazi: ${reason}` })
+    }
+    if (!target || !emp) {
       return res.status(404).json({ error: 'Mfanyakazi hajapatikana' })
     }
 
