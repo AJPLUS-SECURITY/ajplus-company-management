@@ -1,5 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import { ROLE_LABELS } from '../lib/roles'
 import './DashboardLayout.css'
 
 const NAV_BY_ROLE = {
@@ -60,14 +61,6 @@ const NAV_BY_ROLE = {
   ],
 }
 
-const ROLE_LABELS = {
-  md: 'Managing Director',
-  admin: 'Administrator',
-  fao: 'Finance & Accounts Officer',
-  hr: 'Human Resource',
-  supervisor: 'Supervisor',
-  employee: 'Mfanyakazi',
-}
 
 const ICONS = {
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
@@ -94,7 +87,9 @@ function NavIcon({ name }) {
 export default function DashboardLayout({ children }) {
   const { profile, role, logout } = useAuth()
   const navigate = useNavigate()
-  const navItems = NAV_BY_ROLE[role === 'admin' ? 'md' : role] ?? []
+  const navItems = (role === 'dmd'
+    ? NAV_BY_ROLE.md.filter((n) => n.to !== '/settings')
+    : NAV_BY_ROLE[role === 'admin' ? 'md' : role]) ?? []
   const initials = (profile?.full_name ?? '?')
     .split(' ')
     .map((p) => p[0])

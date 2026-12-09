@@ -39,7 +39,7 @@ function getRequiredLevel(amount) {
 function canUserApprove(role, amount) {
   const n = Number(amount)
   if (role === 'admin' || role === 'md') return true
-  if (role === 'fao') return n <= THRESHOLDS.FAO_MAX
+  if (role === 'fao' || role === 'dmd') return n <= THRESHOLDS.FAO_MAX
   if (role === 'supervisor') return n < THRESHOLDS.SUPERVISOR_MAX
   return false
 }
@@ -62,12 +62,12 @@ export default function ExpenseRequests() {
     reason: '',
   })
 
-  const canCreate = ['employee', 'supervisor', 'md', 'admin'].includes(role)
+  const canCreate = ['employee', 'supervisor', 'md', 'dmd', 'admin'].includes(role)
   // canApprove hapa ni "ruhusa ya kimsingi ya kuwa approver" — kiasi maalum
   // kinachagua kama mtu huyu anaweza kuapprove ombi LILE kupitia canUserApprove()
-  const canApproveRole = ['supervisor', 'fao', 'md', 'admin'].includes(role)
-  const canMarkPaid = ['fao', 'md', 'admin'].includes(role)
-  const canViewRejectedHistory = ['md', 'admin'].includes(role)
+  const canApproveRole = ['supervisor', 'fao', 'dmd', 'md', 'admin'].includes(role)
+  const canMarkPaid = ['fao', 'dmd', 'md', 'admin'].includes(role)
+  const canViewRejectedHistory = ['md', 'dmd', 'admin'].includes(role)
 
   useEffect(() => {
     loadAll()

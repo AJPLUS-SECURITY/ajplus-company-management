@@ -1,4 +1,6 @@
-# AJ PLUS Company Management System — Frontend
+# AJPLUS-CMS
+
+AJ PLUS Company Management System. Code imehamishwa kutoka `AJPLUS-SECURITY/ajplus-company-management` (commit 61e7d16 + logo mpya) tarehe 7 Desemba 2026. Kazi mpya (idara 3, nafasi, wafanyakazi, ruhusa) inaendelea hapa.
 
 Mfumo wa kusimamia kampuni nzima ya AJ PLUS COMPANY LIMITED (fedha, payroll,
 invoice, stock) ukiwa na Dashboard tofauti kwa kila role: MD, FAO, HR, Supervisor.

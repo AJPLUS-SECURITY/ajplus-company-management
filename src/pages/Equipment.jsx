@@ -42,7 +42,7 @@ function isMissingTable(error) {
 export default function Equipment() {
   const { profile, role } = useAuth()
   const isSupervisor = role === 'supervisor'
-  const canEdit = ['md', 'admin', 'supervisor'].includes(role)
+  const canEdit = ['md', 'dmd', 'admin', 'supervisor'].includes(role)
   const canDelete = ['md', 'admin'].includes(role)
   const lockedServiceLine = isSupervisor ? profile?.service_line_id : null
 

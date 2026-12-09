@@ -8,6 +8,7 @@ import SupervisorDashboard from '../dashboards/SupervisorDashboard'
 const DASHBOARD_BY_ROLE = {
   md: MdDashboard,
   admin: MdDashboard,
+  dmd: MdDashboard,
   fao: FaoDashboard,
   hr: HrDashboard,
   supervisor: SupervisorDashboard,

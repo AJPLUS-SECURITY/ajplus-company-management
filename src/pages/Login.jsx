@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext'
 import './Login.css'
 
 export default function Login() {
-  const [email, setEmail] = useState('')
+  const [loginId, setLoginId] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -17,12 +17,12 @@ export default function Login() {
     setError('')
     setBusy(true)
     try {
-      await login(email, password)
+      await login(loginId, password)
       const next = params.get('next') || '/'
       // Ruhusu njia za ndani tu (sio link ya nje)
       navigate(next.startsWith('/') && !next.startsWith('//') ? next : '/', { replace: true })
     } catch (err) {
-      setError('Email au password sio sahihi. Tafadhali jaribu tena.')
+      setError('Namba ya mfanyakazi/email au password sio sahihi. Tafadhali jaribu tena.')
     } finally {
       setBusy(false)
     }
@@ -39,12 +39,14 @@ export default function Login() {
 
         <form className="login-form" onSubmit={handleSubmit}>
           <input
-            type="email"
-            placeholder="Barua pepe"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            type="text"
+            placeholder="Namba ya mfanyakazi (AJP-E-0001) au email"
+            value={loginId}
+            onChange={(e) => setLoginId(e.target.value)}
             required
-            autoComplete="email"
+            autoComplete="username"
+            autoCapitalize="characters"
+            spellCheck={false}
           />
           <input
             type="password"

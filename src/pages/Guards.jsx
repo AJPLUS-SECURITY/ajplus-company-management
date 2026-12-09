@@ -14,7 +14,7 @@ function emptyForm(code) {
 
 export default function Guards() {
   const { profile, role } = useAuth()
-  const canEdit = ['md', 'admin', 'supervisor', 'hr'].includes(role)
+  const canEdit = ['md', 'dmd', 'admin', 'supervisor', 'hr'].includes(role)
   const canDelete = ['md', 'admin'].includes(role)
   const [items, setItems] = useState([])
   const [contracts, setContracts] = useState([])

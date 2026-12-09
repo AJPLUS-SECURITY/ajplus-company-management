@@ -1,8 +1,10 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import { roleAllowed } from '../lib/roles'
+import ChangePassword from './ChangePassword'
 
 export default function ProtectedRoute({ children, allow }) {
-  const { session, profile, role, loading } = useAuth()
+  const { session, profile, role, suspended, mustChangePassword, loading, logout } = useAuth()
   const location = useLocation()
 
   if (loading) {
@@ -18,7 +20,21 @@ export default function ProtectedRoute({ children, allow }) {
     return <div className="page-loading">Tatizo: profile haipo. Wasiliana na Admin.</div>
   }
 
-  if (allow && !allow.includes(role)) {
+  if (suspended) {
+    return (
+      <div className="page-loading">
+        <p>Akaunti yako imesimamishwa. Wasiliana na MD au DMD.</p>
+        <button className="btn-cancel" onClick={logout}>Toka</button>
+      </div>
+    )
+  }
+
+  // Password ya muda: lazima aibadilishe kabla ya kuendelea
+  if (mustChangePassword) {
+    return <ChangePassword />
+  }
+
+  if (!roleAllowed(role, allow, location.pathname)) {
     return <div className="page-loading">Huna ruhusa ya kuona ukurasa huu.</div>
   }
 

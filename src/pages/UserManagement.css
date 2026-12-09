@@ -1,0 +1,76 @@
+.acc-counts { font-size: 12px; color: #6b6a64; }
+.acc-help { font-size: 13px; color: #4a4944; margin: 0 0 14px; max-width: 70ch; line-height: 1.5; }
+
+.acc-secret {
+  border: 2px solid #1a1a18;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin: 0 0 16px;
+  background: #fffbea;
+}
+.acc-secret-title { margin: 0 0 8px; font-weight: 600; font-size: 14px; }
+.acc-secret dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0 0 12px; font-size: 14px; }
+.acc-secret dt { color: #6b6a64; }
+.acc-secret dd { margin: 0; font-weight: 600; }
+.acc-mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px; letter-spacing: 0.04em; }
+
+.acc-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
+.acc-tools input[type='search'] {
+  flex: 1 1 220px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  font-size: 14px;
+}
+.acc-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.acc-chip {
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  background: transparent;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  min-height: 32px;
+}
+.acc-chip.on { background: #1a1a18; color: #fff; border-color: #1a1a18; }
+
+.acc-row { flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+.acc-who { flex: 1 1 260px; }
+.acc-who .row-sub { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.acc-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.acc-actions button { min-height: 32px; }
+.acc-confirm { font-size: 12px; color: #1a1a18; }
+.acc-last { font-size: 11px; color: #8a8984; }
+
+.acc-badge {
+  display: inline-block;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eeede8;
+  color: #4a4944;
+  margin-left: 6px;
+  font-weight: 500;
+}
+.acc-who .row-sub .acc-badge { margin-left: 0; }
+.acc-badge.active { background: #e6f2dc; color: #3b6d11; }
+.acc-badge.suspended, .acc-badge.disabled { background: #fbe4e1; color: #a1291b; }
+.acc-badge.none { background: #eeede8; color: #6b6a64; }
+.acc-badge.warn { background: #fff1c7; color: #7a5a00; }
+.acc-badge.exec { background: #1a1a18; color: #f2c200; }
+
+.btn-reject {
+  background: transparent;
+  color: #a1291b;
+  border: 1px solid #e3b5ae;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .acc-actions { width: 100%; }
+  .acc-actions button { flex: 1 1 auto; min-height: 40px; }
+}
