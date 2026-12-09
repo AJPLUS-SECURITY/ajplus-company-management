@@ -26,6 +26,10 @@ async function callAccounts(action, employeeId) {
   return data
 }
 
+function fetchAccounts() {
+  return supabase.from('v_accounts').select('*').order('full_name', { ascending: true })
+}
+
 function formatDate(v) {
   if (!v) return '—'
   return new Date(v).toLocaleString('sw-TZ', { dateStyle: 'medium', timeStyle: 'short' })
@@ -42,11 +46,7 @@ export default function UserManagement() {
   const [q, setQ] = useState('')
   const [confirm, setConfirm] = useState(null) // { action, row }
 
-  async function load() {
-    const { data, error } = await supabase
-      .from('v_accounts')
-      .select('*')
-      .order('full_name', { ascending: true })
+  function applyResult({ data, error }) {
     if (error) {
       setMessage({ type: 'error', text: `Imeshindwa kupakia akaunti: ${error.message}. Hakikisha SQL ya 004 imeendeshwa.` })
       setRows([])
@@ -56,7 +56,15 @@ export default function UserManagement() {
     setLoading(false)
   }
 
-  useEffect(() => { load() }, [])
+  async function load() {
+    applyResult(await fetchAccounts())
+  }
+
+  useEffect(() => {
+    let alive = true
+    fetchAccounts().then((res) => { if (alive) applyResult(res) })
+    return () => { alive = false }
+  }, [])
 
   const visible = useMemo(() => {
     const term = q.trim().toLowerCase()

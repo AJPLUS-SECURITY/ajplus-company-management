@@ -13,6 +13,7 @@
 // Ruhusa: accounts.manage (MD, DMD, admin). Kumgusa MD/DMD/AFO kunahitaji
 // assignments.manage_executive (MD, admin). Huwezi kujigusa mwenyewe.
 // =====================================================================
+/* global process */
 import { createClient } from '@supabase/supabase-js'
 import crypto from 'node:crypto'
 
